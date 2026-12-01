@@ -65,7 +65,7 @@
     </section>
 
     <section class="card span-5" id="grades-card">
-      <h2>Grades <span class="meta" id="gr-meta"></span></h2>
+      <h2>Grades <span class="meta" id="gr-meta"></span><button type="button" class="gb-open" id="gb-open">Grade book</button></h2>
       <div id="grades"></div>
     </section>
 
@@ -84,6 +84,12 @@
 </div>
 <div class="modal" id="checkin" aria-hidden="true"><div class="modal-c"><div class="modal-t" id="checkin-t">Still on it?</div><div class="modal-s" id="checkin-s"></div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="ci-yes">Yes, on task</button><button class="btn ghost" id="ci-no">Got distracted</button></div></div></div>
 <canvas id="fx"></canvas>
+<div class="gbm" id="gbm" aria-hidden="true"><div class="gbs" role="dialog" aria-label="Grade book">
+  <div class="gbh"><div><div class="gbe" id="gb-sub"></div><div class="gbt">Grade book</div></div><button type="button" class="gbx" id="gb-close" aria-label="Close">Done</button></div>
+  <div id="gb-sum"></div>
+  <div class="gbtabs" id="gb-tabs"></div>
+  <div id="gb-body"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="shim.js"></script>

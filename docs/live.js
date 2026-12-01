@@ -304,7 +304,49 @@ function renderGrades() {
 }
 $("#grades").addEventListener("click", (e) => { const r = e.target.closest(".gr"); if (r) r.classList.toggle("open"); });
 
-function renderAll() { renderHeader(); renderNow(); renderFocus(); renderTodos(); renderDeadlines(); renderCanvas(); renderDone(); renderSuggest(); renderGrades(); renderProgress();
+
+// ---- Grade book (archived 6-weeks grades, every assignment) ----
+let GB_CLASS = 0, GB_TERM = "all";
+// Per-class semester A line where a teacher rounds differently (AP Lang: Yeager rounds 88.5 up).
+const GB_ALINE = { "APENGLAN A": 88.5 };
+const gbCol = (v) => isNaN(v) ? "var(--ink-3)" : v>=89.5 ? "var(--ok)" : v>=79.5 ? "var(--warn)" : "var(--hot)";
+function gbModel() {
+  const A = STATE.gradeArchive; if (!A || !A.terms?.length) return null;
+  const names = [...new Set(A.terms.flatMap(t => t.classes.map(c => c.name)))];
+  const classes = names.map(name => {
+    const per = A.terms.map(t => { const c = t.classes.find(x => x.name === name); return { term: t.term, avg: c ? parseFloat(c.average) : NaN, a: c ? c.a : [] }; });
+    const got = per.filter(p => !isNaN(p.avg));
+    const sem = got.length ? got.reduce((s,p)=>s+p.avg,0)/got.length : NaN;
+    return { name, per, sem };
+  });
+  return { year: A.year, terms: A.terms.map(t=>t.term), pulled: A.terms.at(-1).lastPulled, classes };
+}
+function renderGradeBook() {
+  const M = gbModel();
+  if (!M) { $("#gb-sum").innerHTML = '<div class="gbtab" style="padding:18px">No archived grades yet.</div>'; $("#gb-tabs").innerHTML = ""; $("#gb-body").innerHTML = ""; return; }
+  $("#gb-sub").textContent = `${M.year} · ${M.terms.length} grading periods · archived nightly`;
+  const head = M.terms.map(t => `<th class="${+t<M.terms.length?"hide-s":""}">6 wks ${t}</th>`).join("");
+  $("#gb-sum").innerHTML = `<div class="gbtab"><table><thead><tr><th>Class</th>${head}<th>Semester</th><th>vs A line</th></tr></thead><tbody>${M.classes.map((c,i) => {
+    const cells = c.per.map((p,j) => `<td class="${j<M.terms.length-1?"hide-s":""}" style="color:${gbCol(p.avg)}">${isNaN(p.avg)?"—":p.avg}</td>`).join("");
+    const line = GB_ALINE[c.name] ?? 89.5, m = isNaN(c.sem) ? "" : (c.sem-line);
+    return `<tr data-i="${i}" class="${i===GB_CLASS?"sel":""}"><td>${esc(gshort(c.name))}</td>${cells}<td class="sem" style="color:${isNaN(c.sem)?"var(--ink-3)":c.sem>=line?"var(--ok)":gbCol(c.sem)}">${isNaN(c.sem)?"—":c.sem.toFixed(1)}</td><td class="mg" style="color:${m===""?"var(--ink-3)":m>=0?"var(--ok)":"var(--hot)"}">${m===""?"":(m>=0?"+":"")+m.toFixed(1)}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="gbnote">Semester = average of the 6-weeks grades so far, using HAC&#39;s rounded 6-weeks numbers (exam not included). A line is 89.5, except AP Lang at 88.5 (Mrs. Yeager rounds up).</div>`;
+  $("#gb-tabs").innerHTML = ["all", ...M.terms].map(t => `<button type="button" data-t="${t}" class="${String(GB_TERM)===String(t)?"on":""}">${t==="all"?"All 6 weeks":"6 wks "+t}</button>`).join("");
+  const c = M.classes[GB_CLASS] || M.classes[0];
+  const rows = c.per.filter(p => GB_TERM==="all" || String(p.term)===String(GB_TERM)).flatMap(p => p.a.map(x => ({ term:p.term, n:x[0], cat:x[1]||"", s:x[2], t:x[3], d:x[4], drop:x[5], gone:x[6] })))
+    .filter(r => typeof r.s === "number" && r.t).map(r => ({ ...r, pc: 100*r.s/r.t })).sort((a,b) => new Date(b.d) - new Date(a.d));
+  const cats = {}; rows.filter(r=>!r.drop).forEach(r => (cats[r.cat] ||= []).push(r.pc));
+  const lowCut = rows.length ? [...rows].filter(r=>!r.drop).sort((a,b)=>a.pc-b.pc).slice(0,3).map(r=>r.n+r.d) : [];
+  $("#gb-body").innerHTML = `<div class="gbtab"><div class="gbcats"><span><b>${esc(gshort(c.name))}</b></span>${Object.entries(cats).map(([k,v]) => `<span>${esc(k||"Other")} <b>${(v.reduce((a,b)=>a+b,0)/v.length).toFixed(0)}</b> · ${v.length}</span>`).join("")}</div>
+    <div class="gbl">${rows.length ? rows.map(r => `<div class="gbr ${r.drop?"drop":""} ${lowCut.includes(r.n+r.d)&&r.pc<89.5?"low":""}"><div class="n"><div>${esc(r.n)}</div><div class="d">${esc(r.d||"")}${GB_TERM==="all"?` · 6 wks ${r.term}`:""}${r.gone?" · no longer in HAC":""}</div></div><span class="c">${esc(r.cat)}</span><span class="p" style="${lowCut.includes(r.n+r.d)?"":`color:${gbCol(r.pc)}`}">${Math.round(r.pc)}</span></div>`).join("") : '<div class="gbr"><div class="n">No graded assignments.</div></div>'}</div></div>`;
+}
+function openGradeBook(i) { if (i!=null) GB_CLASS = i; renderGradeBook(); $("#gbm").classList.add("open"); $("#gbm").setAttribute("aria-hidden","false"); document.body.style.overflow="hidden"; }
+function closeGradeBook() { $("#gbm").classList.remove("open"); $("#gbm").setAttribute("aria-hidden","true"); document.body.style.overflow=""; }
+$("#gb-open").addEventListener("click", (e) => { e.stopPropagation(); openGradeBook(); });
+$("#gb-close").addEventListener("click", closeGradeBook);
+$("#gbm").addEventListener("click", (e) => { if (e.target.id === "gbm") return closeGradeBook(); const tr = e.target.closest("tr[data-i]"); if (tr) { GB_CLASS = +tr.dataset.i; renderGradeBook(); } const b = e.target.closest("#gb-tabs button"); if (b) { GB_TERM = b.dataset.t; renderGradeBook(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#gbm").classList.contains("open")) closeGradeBook(); });
+function renderAll() { renderHeader(); renderNow(); renderFocus(); renderTodos(); renderDeadlines(); renderCanvas(); renderDone(); renderSuggest(); renderGrades(); renderProgress(); if ($("#gbm")?.classList.contains("open")) renderGradeBook();
   $("#updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US",{timeZone:TZ,hour:"numeric",minute:"2-digit"}); }
 
 async function load() { try { const r = await fetch("api/data",{cache:"no-store"}); STATE = await r.json(); renderAll(); } catch(e) { $("#updated").textContent = "Offline — retrying"; } }
