@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { seal, b64u } from './docs/crypto.js';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 
 const REPO = 'planner'; // placeholder: GitHub Pages repo name
 const HOME = process.env.HOME;
@@ -73,10 +74,12 @@ if (process.argv.includes('--setup-link')) {
   fs.writeFileSync(f, link + '\n', { mode: 0o600 }); fs.chmodSync(f, 0o600);
   console.log('setup link written to', f);
 } else {
-  const data = gather();
-  // Skip rewriting when nothing but the timestamp changed (each seal() output differs, which would force a commit).
-  const { generatedAt, ...rest } = data;
-  const hash = createHash('sha256').update(JSON.stringify(rest)).digest('hex');
+  // The live dashboard's own /api/data, gzipped, so the page can render with the same UI.
+  const r0 = await fetch('http://127.0.0.1:4360/api/data').catch(() => null);
+  if (!r0?.ok) { console.error('dashboard not reachable'); process.exit(1); }
+  const raw = await r0.text();
+  const data = { v: 2, at: new Date().toISOString(), gz: gzipSync(Buffer.from(raw)).toString('base64') };
+  const hash = createHash('sha256').update(raw).digest('hex');
   const HASHF = path.join(path.dirname(DATA_KEY), 'last.sha256');
   const STAMP = path.join(CFG, 'last.pushed');
   const stale = !fs.existsSync(HASHF) || fs.readFileSync(HASHF, 'utf8').trim() !== hash || !fs.existsSync(STAMP) || Date.now() - fs.statSync(STAMP).mtimeMs > 3600e3;

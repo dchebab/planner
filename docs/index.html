@@ -2,18 +2,92 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Today</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cpath d='M18 33l9 9 19-20' stroke='%23fff' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+
+<link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="gate.css">
 </head>
 <body>
-<div class="wrap" id="app"><noscript>This page needs JavaScript.</noscript></div>
-<script type="module" src="app.js"></script>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="today">&nbsp;</div>
+      <h1 id="greet">&nbsp;</h1>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <main class="grid">
+    <section class="card span-5" id="now">
+      <h2>Now <span class="meta" id="clock"></span></h2>
+      <div id="now-body"></div>
+    </section>
+
+    <section class="card span-7" id="focus-card">
+      <h2>Focus <span class="meta" id="focus-meta"></span></h2>
+      <div id="focus-body"></div>
+    </section>
+
+    <section class="card span-6">
+      <h2>To-do <span class="meta" id="todo-count"></span></h2>
+      <ul class="list" id="todos" style="flex:1"></ul>
+      <form class="add" id="todo-form"><input type="text" id="todo-in" placeholder="Add a to-do" autocomplete="off"><button class="btn ghost" type="submit">Add</button></form>
+    </section>
+
+    <section class="card span-6">
+      <h2>Coming up <span class="meta" id="dl-src"></span></h2>
+      <div id="deadlines"></div>
+    </section>
+
+    <section class="card span-12" id="canvas-card">
+      <h2>Canvas <span class="meta" id="cv-meta"></span></h2>
+      <div class="seg" id="cv-seg" role="tablist"></div>
+      <div id="cv-list"></div>
+    </section>
+
+    <section class="card span-7">
+      <h2>Done <span class="meta">real things only</span></h2>
+      <div class="reward" id="reward"></div>
+      <div class="sghead"><span>Did you do these today?</span><span class="hint">Claude asks; you decide what's true.</span><button class="sugg" id="sg-refresh" type="button">Refresh</button></div>
+      <div id="remember"></div>
+      <form class="add" id="done-form" style="margin:4px 0 12px"><input type="text" id="done-in" placeholder="Log something else" autocomplete="off"><button class="btn ghost" type="submit">Log</button></form>
+      <div class="scroll" id="done"></div>
+      <div id="heat" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"></div>
+    </section>
+
+    <section class="card span-5" id="grades-card">
+      <h2>Grades <span class="meta" id="gr-meta"></span></h2>
+      <div id="grades"></div>
+    </section>
+
+    <section class="card span-12">
+      <h2>Progress <span class="meta">Cisco State readiness</span></h2>
+      <div id="progress"></div>
+    </section>
+  </main>
+  <footer><span id="updated"></span><button type="button" id="gate-desktop" class="gate-link">Desktop</button><button type="button" id="gate-lock" class="gate-link">Lock</button></footer>
+</div>
+<button class="fab" id="fab" aria-label="Chat with Claude"><svg viewBox="0 0 248 248" aria-hidden="true"><path d="M52.4285 162.873L98.7844 136.879L99.5485 134.602L98.7844 133.334H96.4921L88.7237 132.862L62.2346 132.153L39.3113 131.207L17.0249 130.026L11.4214 128.844L6.2 121.873L6.7094 118.447L11.4214 115.257L18.171 115.847L33.0711 116.911L55.485 118.447L71.6586 119.392L95.728 121.873H99.5485L100.058 120.337L98.7844 119.392L97.7656 118.447L74.5877 102.732L49.4995 86.1905L36.3823 76.62L29.3779 71.7757L25.8121 67.2858L24.2839 57.3608L30.6515 50.2716L39.3113 50.8623L41.4763 51.4531L50.2636 58.1879L68.9842 72.7209L93.4357 90.6804L97.0015 93.6343L98.4374 92.6652L98.6571 91.9801L97.0015 89.2625L83.757 65.2772L69.621 40.8192L63.2534 30.6579L61.5978 24.632C60.9565 22.1032 60.579 20.0111 60.579 17.4246L67.8381 7.49965L71.9133 6.19995L81.7193 7.49965L85.7946 11.0443L91.9074 24.9865L101.714 46.8451L116.996 76.62L121.453 85.4816L123.873 93.6343L124.764 96.1155H126.292V94.6976L127.566 77.9197L129.858 57.3608L132.15 30.8942L132.915 23.4505L136.608 14.4708L143.994 9.62643L149.725 12.344L154.437 19.0788L153.8 23.4505L150.998 41.6463L145.522 70.1215L141.957 89.2625H143.994L146.414 86.7813L156.093 74.0206L172.266 53.698L179.398 45.6635L187.803 36.802L193.152 32.5484H203.34L210.726 43.6549L207.415 55.1159L196.972 68.3492L188.312 79.5739L175.896 96.2095L168.191 109.585L168.882 110.689L170.738 110.53L198.755 104.504L213.91 101.787L231.994 98.7149L240.144 102.496L241.036 106.395L237.852 114.311L218.495 119.037L195.826 123.645L162.07 131.592L161.696 131.893L162.137 132.547L177.36 133.925L183.855 134.279H199.774L229.447 136.524L237.215 141.605L241.8 147.867L241.036 152.711L229.065 158.737L213.019 154.956L175.45 145.977L162.587 142.787H160.805V143.85L171.502 154.366L191.242 172.089L215.82 195.011L217.094 200.682L213.91 205.172L210.599 204.699L188.949 188.394L180.544 181.069L161.696 165.118H160.422V166.772L164.752 173.152L187.803 207.771L188.949 218.405L187.294 221.832L181.308 223.959L174.813 222.777L161.187 203.754L147.305 182.486L136.098 163.345L134.745 164.2L128.075 235.42L125.019 239.082L117.887 241.8L111.902 237.31L108.718 229.984L111.902 215.452L115.722 196.547L118.779 181.541L121.58 162.873L123.291 156.636L123.14 156.219L121.773 156.449L107.699 175.752L86.304 204.699L69.3663 222.777L65.291 224.431L58.2867 220.768L58.9235 214.27L62.8713 208.48L86.304 178.705L100.44 160.155L109.551 149.507L109.462 147.967L108.959 147.924L46.6977 188.512L35.6182 189.93L30.7788 185.44L31.4156 178.115L33.7079 175.752L52.4285 162.873Z" fill="currentColor"/></svg></button>
+<div class="chat" id="chat" aria-hidden="true">
+  <div class="chat-h"><span class="chat-t"><svg viewBox="0 0 248 248" aria-hidden="true"><path d="M52.4285 162.873L98.7844 136.879L99.5485 134.602L98.7844 133.334H96.4921L88.7237 132.862L62.2346 132.153L39.3113 131.207L17.0249 130.026L11.4214 128.844L6.2 121.873L6.7094 118.447L11.4214 115.257L18.171 115.847L33.0711 116.911L55.485 118.447L71.6586 119.392L95.728 121.873H99.5485L100.058 120.337L98.7844 119.392L97.7656 118.447L74.5877 102.732L49.4995 86.1905L36.3823 76.62L29.3779 71.7757L25.8121 67.2858L24.2839 57.3608L30.6515 50.2716L39.3113 50.8623L41.4763 51.4531L50.2636 58.1879L68.9842 72.7209L93.4357 90.6804L97.0015 93.6343L98.4374 92.6652L98.6571 91.9801L97.0015 89.2625L83.757 65.2772L69.621 40.8192L63.2534 30.6579L61.5978 24.632C60.9565 22.1032 60.579 20.0111 60.579 17.4246L67.8381 7.49965L71.9133 6.19995L81.7193 7.49965L85.7946 11.0443L91.9074 24.9865L101.714 46.8451L116.996 76.62L121.453 85.4816L123.873 93.6343L124.764 96.1155H126.292V94.6976L127.566 77.9197L129.858 57.3608L132.15 30.8942L132.915 23.4505L136.608 14.4708L143.994 9.62643L149.725 12.344L154.437 19.0788L153.8 23.4505L150.998 41.6463L145.522 70.1215L141.957 89.2625H143.994L146.414 86.7813L156.093 74.0206L172.266 53.698L179.398 45.6635L187.803 36.802L193.152 32.5484H203.34L210.726 43.6549L207.415 55.1159L196.972 68.3492L188.312 79.5739L175.896 96.2095L168.191 109.585L168.882 110.689L170.738 110.53L198.755 104.504L213.91 101.787L231.994 98.7149L240.144 102.496L241.036 106.395L237.852 114.311L218.495 119.037L195.826 123.645L162.07 131.592L161.696 131.893L162.137 132.547L177.36 133.925L183.855 134.279H199.774L229.447 136.524L237.215 141.605L241.8 147.867L241.036 152.711L229.065 158.737L213.019 154.956L175.45 145.977L162.587 142.787H160.805V143.85L171.502 154.366L191.242 172.089L215.82 195.011L217.094 200.682L213.91 205.172L210.599 204.699L188.949 188.394L180.544 181.069L161.696 165.118H160.422V166.772L164.752 173.152L187.803 207.771L188.949 218.405L187.294 221.832L181.308 223.959L174.813 222.777L161.187 203.754L147.305 182.486L136.098 163.345L134.745 164.2L128.075 235.42L125.019 239.082L117.887 241.8L111.902 237.31L108.718 229.984L111.902 215.452L115.722 196.547L118.779 181.541L121.58 162.873L123.291 156.636L123.14 156.219L121.773 156.449L107.699 175.752L86.304 204.699L69.3663 222.777L65.291 224.431L58.2867 220.768L58.9235 214.27L62.8713 208.48L86.304 178.705L100.44 160.155L109.551 149.507L109.462 147.967L108.959 147.924L46.6977 188.512L35.6182 189.93L30.7788 185.44L31.4156 178.115L33.7079 175.752L52.4285 162.873Z" fill="currentColor"/></svg>Claude</span><span class="row" style="gap:4px"><button class="ic" id="chat-new" title="New chat">New</button><button class="ic" id="chat-x" aria-label="Close">×</button></span></div>
+  <div class="chat-m" id="chat-m"><div class="chat-empty">Ask about your deadlines, what to do next, or your week. I can see this dashboard.<div class="row" style="margin-top:10px;justify-content:center"><button class="sugg" data-q="What should I work on next?">What next?</button><button class="sugg" data-q="What's due in the next 3 days?">Next 3 days</button><button class="sugg" data-q="Summarize what I got done this week, honestly.">My week</button></div></div></div>
+  <form class="chat-f" id="chat-f"><textarea id="chat-in" rows="1" placeholder="Message Claude"></textarea><button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+</div>
+<div class="modal" id="checkin" aria-hidden="true"><div class="modal-c"><div class="modal-t" id="checkin-t">Still on it?</div><div class="modal-s" id="checkin-s"></div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="ci-yes">Yes, on task</button><button class="btn ghost" id="ci-no">Got distracted</button></div></div></div>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast"></div>
+
+<script src="shim.js"></script>
+<script src="live.js"></script>
+<script type="module" src="gate.js"></script>
 </body>
 </html>
