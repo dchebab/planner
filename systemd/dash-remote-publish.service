@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish encrypted dashboard mirror
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dash-remote
+ExecStart=/usr/bin/node %h/dash-remote/publish.mjs
+Nice=19
+MemoryMax=300M
